@@ -1,8 +1,6 @@
 # Snowflake ID Generation
 
-*A system design guide: how to generate billions of unique IDs every day*
-
-**Prepared by Mohammad Ali Joumaa**
+_A system design guide: how to generate billions of unique IDs every day_
 
 ---
 
@@ -29,9 +27,9 @@ Before designing anything, we need to know what a "good" ID looks like at massiv
 
 - **Good for uniqueness**: the chance of two random UUIDs colliding is basically zero.
 - **Bad for the DB**: it is 128 bits (double the size of Snowflake) and completely random.
-  - Because it is random, each new ID gets **shoved into a random spot in the DB index**.
-  - This **shatters the index into a million pieces** (constant page splits and fragmentation).
-  - **Performance is decreased**: inserts and reads get slower as the table grows.
+    - Because it is random, each new ID gets **shoved into a random spot in the DB index**.
+    - This **shatters the index into a million pieces** (constant page splits and fragmentation).
+    - **Performance is decreased**: inserts and reads get slower as the table grows.
 
 ### <u>Option B: Sequential IDs (one central counter)</u>
 
@@ -62,22 +60,22 @@ There are 4 pieces that make up the unique 64-bit Snowflake ID:
 +------+--------------------+------------+-----------+
 ```
 
-| Part | Bits | What it does and why it exists |
-|---|---|---|
-| **Sign bit** | 1 | Always 0. Databases and most languages treat 64-bit numbers as signed, so keeping this bit at 0 guarantees the ID is always a positive number. |
-| **Timestamp** | 41 | Milliseconds since a custom epoch, which is a start date the company picks (Twitter chose Nov 2010). 41 bits of milliseconds gives about 69 years of IDs. This is the part that makes IDs sortable by time. |
-| **Machine ID** | 10 | Identifies which machine created the ID. 2^10 = 1,024 machines can generate IDs at the same time without ever colliding. Some setups split it into 5 bits for the datacenter + 5 bits for the worker. |
-| **Sequence (Time Counter)** | 12 | A counter that resets to 0 at every new millisecond. 2^12 = 4,096 IDs per millisecond per machine. If a machine uses all 4,096, it simply waits for the next millisecond. |
+| Part                        | Bits | What it does and why it exists                                                                                                                                                                              |
+| --------------------------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Sign bit**                | 1    | Always 0. Databases and most languages treat 64-bit numbers as signed, so keeping this bit at 0 guarantees the ID is always a positive number.                                                              |
+| **Timestamp**               | 41   | Milliseconds since a custom epoch, which is a start date the company picks (Twitter chose Nov 2010). 41 bits of milliseconds gives about 69 years of IDs. This is the part that makes IDs sortable by time. |
+| **Machine ID**              | 10   | Identifies which machine created the ID. 2^10 = 1,024 machines can generate IDs at the same time without ever colliding. Some setups split it into 5 bits for the datacenter + 5 bits for the worker.       |
+| **Sequence (Time Counter)** | 12   | A counter that resets to 0 at every new millisecond. 2^12 = 4,096 IDs per millisecond per machine. If a machine uses all 4,096, it simply waits for the next millisecond.                                   |
 
 ### <u>Key numbers at a glance</u>
 
-| | |
-|---|---|
-| **Total size** | 64 bits (fits in a standard BIGINT column) |
-| **Lifetime** | About 69 years from the custom epoch |
-| **Max machines at once** | 1,024 |
-| **IDs per millisecond per machine** | 4,096 |
-| **Theoretical system-wide max** | Over 4 million IDs per millisecond (1,024 x 4,096) |
+|                                     |                                                    |
+| ----------------------------------- | -------------------------------------------------- |
+| **Total size**                      | 64 bits (fits in a standard BIGINT column)         |
+| **Lifetime**                        | About 69 years from the custom epoch               |
+| **Max machines at once**            | 1,024                                              |
+| **IDs per millisecond per machine** | 4,096                                              |
+| **Theoretical system-wide max**     | Over 4 million IDs per millisecond (1,024 x 4,096) |
 
 ---
 
