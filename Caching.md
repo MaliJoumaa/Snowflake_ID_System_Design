@@ -1,4 +1,4 @@
-# Caching System Design
+# Caching
 
 _A system design guide: how caching makes systems faster, cheaper, and more reliable_
 
